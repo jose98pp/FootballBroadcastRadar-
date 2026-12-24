@@ -134,15 +134,15 @@ function renderMarkers(target){
   el.style.left=(player.x*100)+"%";el.style.top=(player.y*100)+"%";
   el.dataset.id=player.id;
   if(selected===player.id)el.style.outline="2px solid #f7ed72";
-  el.addEventListener("pointerdown",event=>{event.stopPropagation();selected=player.id;dragging=player.id;el.setPointerCapture(event.pointerId);renderRadar()});
-  el.addEventListener("pointermove",event=>{if(dragging===player.id&&event.buttons){moveItem(event,player.id)}});
+  el.addEventListener("pointerdown",event=>{event.stopPropagation();selected=player.id;dragging=player.id;el.setPointerCapture(event.pointerId);document.querySelectorAll(".marker").forEach(node=>node.style.outline="");el.style.outline="2px solid #f7ed72"});
+  el.addEventListener("pointermove",event=>{if(dragging===player.id&&event.buttons){moveItem(event,player.id,el)}});
   el.addEventListener("pointerup",()=>{if(dragging===player.id){dragging=null;sendRadar()}});
   target.appendChild(el);
  });
  if(radar.ball){
   const ball=document.createElement("div");ball.className="marker ball";ball.style.left=(radar.ball.x*100)+"%";ball.style.top=(radar.ball.y*100)+"%";
   ball.addEventListener("pointerdown",event=>{event.stopPropagation();dragging="ball";ball.setPointerCapture(event.pointerId)});
-  ball.addEventListener("pointermove",event=>{if(dragging==="ball"&&event.buttons)moveItem(event,"ball")});
+  ball.addEventListener("pointermove",event=>{if(dragging==="ball"&&event.buttons)moveItem(event,"ball",ball)});
   ball.addEventListener("pointerup",()=>{if(dragging==="ball"){dragging=null;sendRadar()}});
   target.appendChild(ball);
  }
@@ -156,11 +156,14 @@ function coords(event){
  const rect=$("pitch").getBoundingClientRect();
  return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
 }
-function moveItem(event,id){
+function moveItem(event,id,element){
  const pos=coords(event);
  if(id==="ball")radar.ball=pos;
  else{const player=radar.players.find(p=>p.id===id);if(player)Object.assign(player,pos)}
- renderRadar();
+ element.style.left=(pos.x*100)+"%";element.style.top=(pos.y*100)+"%";
+ const mirrorId=id==="ball"?null:id;
+ const mirror=[...document.querySelectorAll(".marker")].find(node=>node!==element&&node.dataset.id===mirrorId);
+ if(mirror){mirror.style.left=(pos.x*100)+"%";mirror.style.top=(pos.y*100)+"%"}
 }
 $("pitch").addEventListener("pointerdown",event=>{
  if(event.target.closest(".marker"))return;
