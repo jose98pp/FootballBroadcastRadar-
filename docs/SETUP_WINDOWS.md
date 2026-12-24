@@ -46,3 +46,35 @@ Verifica:
 Abre http://127.0.0.1:8765/overlay/ y consulta http://127.0.0.1:8765/api/status.
 
 Por defecto el servidor escucha sólo en localhost. No lo expongas a Internet sin autenticación, TLS y protección de credenciales. Mantén las URL HLS privadas en .env.
+
+
+## Perfil recomendado para GTX 1050
+
+La GTX 1050 pertenece a la arquitectura Pascal (compute capability 6.1) y no tiene Tensor Cores. Empieza con un perfil conservador:
+
+    CAPTURE_WIDTH=960
+    CAPTURE_HEIGHT=540
+    CAPTURE_FPS=12
+    YOLO_IMG_SIZE=512
+    YOLO_INFERENCE_FPS=3
+    YOLO_HALF=false
+
+El motor captura a su ritmo configurado, pero limita las inferencias YOLO a 3 por segundo para no saturar la GPU. No actives FP16 por defecto en esta tarjeta; primero valida estabilidad y memoria. La decodificación NVDEC depende del códec/perfil de la señal y de la compilación de FFmpeg; si falla, desactiva USE_NVDEC y usa decodificación por software.
+
+Comprueba la GPU y CUDA:
+
+    nvidia-smi
+    python -c "import torch; print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+
+Si PyTorch indica que CUDA no está disponible o que la arquitectura sm_61 no está incluida en el paquete, instala una versión de PyTorch/CUDA compatible con Pascal. No asumas que cualquier rueda CUDA reciente admite GTX 1050.
+
+## Operador y overlay
+
+- Abre /overlay/ para el panel de operador.
+- Selecciona Local o Visitante y un dorsal; pulsa Añadir jugador y toca el campo.
+- Arrastra los marcadores para corregir posiciones.
+- Pulsa Colocar balón y toca el campo para ubicarlo.
+- Añade la URL /overlay/?view=obs como Browser Source en OBS.
+- El estado manual se comparte por WebSocket mientras el servidor está ejecutándose; no es todavía persistencia en disco.
+
+El radar manual usa coordenadas normalizadas de cancha. No se deben mezclar con los centros YOLO, que son coordenadas normalizadas de imagen. La transformación automática imagen-a-cancha requiere una etapa posterior de detección de líneas/puntos y homografía.
