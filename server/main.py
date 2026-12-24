@@ -56,7 +56,12 @@ def publish_from_thread(payload: dict):
 def clean_radar_update(data: dict) -> dict:
     """Validate and clamp operator coordinates before relaying them."""
     players = []
-    for index, item in enumerate(data.get("players", [])[:36]):
+    raw_players = data.get("players", [])
+    if not isinstance(raw_players, list):
+        raw_players = []
+    for index, item in enumerate(raw_players[:36]):
+        if not isinstance(item, dict):
+            continue
         try:
             x = max(0.0, min(1.0, float(item["x"])))
             y = max(0.0, min(1.0, float(item["y"])))
