@@ -1,35 +1,200 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FootballBroadcastRadar</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif}*{box-sizing:border-box}
-body{margin:0;background:#07131f;color:#edf5f7}.wrap{max-width:1200px;margin:auto;padding:18px}
+:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#07131f;color:#edf5f7}
+.wrap{max-width:1280px;margin:auto;padding:18px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-h1{font-size:18px;margin:0;letter-spacing:.06em}small,.muted{color:#9bb0bf}.pill{border:1px solid #466276;border-radius:30px;padding:5px 10px;font-size:12px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}.card{background:#102232;border:1px solid #2b4559;border-radius:12px;padding:14px}
-.pitch{position:relative;aspect-ratio:1.6;background:repeating-linear-gradient(90deg,#176b45 0,#176b45 12.5%,#125f3d 12.5%,#125f3d 25%);border:2px solid #c5e2cf;border-radius:8px;overflow:hidden}
-.pitch svg{position:absolute;inset:0;width:100%;height:100%}.dot{position:absolute;width:13px;height:13px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);background:#f4f7fa;box-shadow:0 1px 5px #0008}.dot.away{background:#ee5266}.dot.ball{width:9px;height:9px;background:#fff;border-color:#111}
-button{border:1px solid #456176;background:#1a3549;color:white;border-radius:7px;padding:9px 12px;cursor:pointer}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.stat{margin:10px 0}.stat b{display:block;font-size:20px}.good{color:#b7ef55}.bad{color:#ff8792}
-body.obs{background:transparent;overflow:hidden}.obs .wrap{display:none}.obs .radar{display:block;position:fixed;left:3%;bottom:3%;width:min(28vw,360px);padding:9px;background:#071521ef;border:1px solid #a5c9c2;border-radius:10px}
-.radar{display:none}.radar h2{font-size:11px;margin:0 0 7px;letter-spacing:.1em}.radar .pitch{aspect-ratio:1.6}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
-</style></head><body>
-<main class="wrap"><header><h1>FOOTBALL <span style="color:#b7ef55">BROADCAST</span> RADAR</h1><span id="connection" class="pill">Conectando…</span></header>
-<div class="grid"><section class="card"><h2>Radar táctico · operador</h2><p class="muted">Las detecciones iniciales son coordenadas de imagen. No representan todavía posiciones reales sobre el campo; requieren calibración de cancha.</p>
-<div id="pitch" class="pitch"><svg viewBox="0 0 100 62" preserveAspectRatio="none"><g fill="none" stroke="#d7eee0" stroke-width=".6"><rect x=".5" y=".5" width="99" height="61"/><path d="M50 0V62M50 20a11 11 0 1 0 0 22a11 11 0 1 0 0-22M0 13h16v36H0M100 13H84v36h16"/></g></svg><div id="dots"></div></div>
-<div class="actions"><button id="start">Iniciar captura</button><button id="stop">Detener</button><button id="overlay">Abrir overlay OBS</button></div></section>
-<aside class="card"><h2>Estado del motor</h2><div class="stat">Captura <b id="run">Detenida</b></div><div class="stat">Fotogramas <b id="frames">0</b></div><div class="stat">Decodificador <b id="decoder">—</b></div><div class="stat">Objetos detectados <b id="count">0</b></div><div class="stat">Detector IA <b id="detector">Pendiente</b></div><p id="message" class="muted">Configura HLS_URL en .env.</p></aside></div></main>
-<section class="radar"><h2>FBR · ESTADO DE ANÁLISIS</h2><p id="overlayStatus" style="font-size:12px;color:#dbe9ed">Esperando señal…</p></section>
+h1{font-size:18px;margin:0;letter-spacing:.06em}
+h2{font-size:15px;margin:0 0 12px}
+small,.muted{color:#9bb0bf}
+.pill{border:1px solid #466276;border-radius:30px;padding:5px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.card{background:#102232;border:1px solid #2b4559;border-radius:12px;padding:14px;min-width:0}
+.pitch{position:relative;aspect-ratio:1.6;background:repeating-linear-gradient(90deg,#176b45 0,#176b45 12.5%,#125f3d 12.5%,#125f3d 25%);border:2px solid #c5e2cf;border-radius:8px;overflow:hidden;touch-action:none;user-select:none}
+.pitch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.markers{position:absolute;inset:0}
+.marker{position:absolute;left:0;top:0;width:23px;height:23px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff;cursor:grab;box-shadow:0 1px 5px #0009;touch-action:none}
+.marker.home{background:#168be8}.marker.away{background:#e94c62}
+.marker.ball{width:13px;height:13px;background:#fff;border:2px solid #101820;color:#111;font-size:0;cursor:grab}
+button,select,input{border:1px solid #456176;background:#1a3549;color:white;border-radius:7px;padding:9px 11px;font:inherit}
+button{cursor:pointer}button:hover{background:#244760}
+button.primary{background:#277b55;border-color:#51a77c}
+button.danger{border-color:#a44c5a}
+.actions,.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.toolbar{margin:10px 0 12px}
+.toolbar label{font-size:12px;color:#b9cbd4}
+.stat{margin:10px 0}.stat b{display:block;font-size:19px}
+.muted{font-size:13px;line-height:1.5}
+.help{margin:10px 0 0;font-size:12px;color:#a9bfca}
+.good{color:#b7ef55}.bad{color:#ff8792}
+#message{overflow-wrap:anywhere}
+.obs{display:none}
+body.obs{background:transparent;overflow:hidden}
+body.obs .wrap{display:none}
+body.obs .obs{display:block;position:fixed;left:3%;bottom:3%;width:min(28vw,380px);min-width:210px;padding:9px;background:#071521eF;border:1px solid #a5c9c2;border-radius:10px;box-shadow:0 2px 18px #0008}
+body.obs .obs h2{font-size:11px;margin:0 0 7px;letter-spacing:.1em}
+body.obs .obs .pitch{aspect-ratio:1.6;border-width:1px}
+body.obs .obs .marker{width:14px;height:14px;font-size:6px;border-width:1px}
+body.obs .obs .marker.ball{width:9px;height:9px}
+body.obs .obs .obs-meta{font-size:10px;color:#dbe9ed;margin-top:5px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:10px}.toolbar>*{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<h1>FOOTBALL <span style="color:#b7ef55">BROADCAST</span> RADAR</h1>
+<span id="connection" class="pill">Conectando…</span>
+</header>
+<div class="grid">
+<section class="card">
+<h2>Radar táctico · operador</h2>
+<p class="muted">Coloca y arrastra jugadores sobre el campo. Selecciona el equipo y pulsa «Añadir jugador» o toca el campo. La pelota se mueve con «Colocar balón» y un toque en el campo. Los cambios se envían en directo al overlay OBS.</p>
+<div class="toolbar">
+<label>Equipo
+<select id="team"><option value="home">Local · azul</option><option value="away">Visitante · rojo</option></select></label>
+<label>Dorsal <input id="number" type="number" min="1" max="99" value="10" style="width:76px"></label>
+<button id="add" class="primary">Añadir jugador</button>
+<button id="placeBall">Colocar balón</button>
+<button id="remove" class="danger">Eliminar seleccionado</button>
+<button id="clear">Limpiar radar</button>
+</div>
+<div id="pitch" class="pitch" aria-label="Campo táctico editable">
+<svg viewBox="0 0 100 62" preserveAspectRatio="none">
+<g fill="none" stroke="#d7eee0" stroke-width=".6">
+<rect x=".5" y=".5" width="99" height="61"/><path d="M50 0V62M50 20a11 11 0 1 0 0 22a11 11 0 1 0 0-22M0 13h16v36H0M100 13H84v36h16"/>
+<path d="M0 24h5v14H0M100 24h-5v14h5"/>
+</g></svg>
+<div id="markers" class="markers"></div>
+</div>
+<div class="actions">
+<button id="start" class="primary">Iniciar captura HLS</button>
+<button id="stop">Detener captura</button>
+<button id="openObs">Abrir overlay OBS</button>
+</div>
+<p class="help">Este radar es una capa táctica manual inicial. Las detecciones YOLO todavía están en coordenadas de imagen y no se convierten automáticamente en posiciones de cancha.</p>
+</section>
+<aside class="card">
+<h2>Estado del motor</h2>
+<div class="stat">Captura <b id="run">Detenida</b></div>
+<div class="stat">Fotogramas <b id="frames">0</b></div>
+<div class="stat">Inferencias YOLO <b id="inferences">0</b></div>
+<div class="stat">Decodificador <b id="decoder">—</b></div>
+<div class="stat">Detector IA <b id="detector">Pendiente</b></div>
+<div class="stat">Jugadores en radar <b id="playerCount">0</b></div>
+<p id="message" class="muted">Configura HLS_URL en .env.</p>
+</aside>
+</div>
+</main>
+
+<section class="obs">
+<h2>FBR · RADAR TÁCTICO</h2>
+<div class="pitch" id="obsPitch">
+<svg viewBox="0 0 100 62" preserveAspectRatio="none">
+<g fill="none" stroke="#d7eee0" stroke-width=".6">
+<rect x=".5" y=".5" width="99" height="61"/><path d="M50 0V62M50 20a11 11 0 1 0 0 22a11 11 0 1 0 0-22M0 13h16v36H0M100 13H84v36h16"/>
+</g></svg>
+<div id="obsMarkers" class="markers"></div>
+</div>
+<div id="overlayMeta" class="obs-meta">Esperando datos del operador…</div>
+</section>
+
 <script>
-const q=id=>document.getElementById(id),obs=new URLSearchParams(location.search).get('view')==='obs';
-if(obs)document.body.classList.add('obs');let ws;
-function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host+'/ws');
-ws.onopen=()=>q('connection').textContent='Conectado';ws.onclose=()=>{q('connection').textContent='Desconectado';setTimeout(connect,1800)};
-ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.type==='analysis_status')status(d)};
+const $=id=>document.getElementById(id);
+const isObs=new URLSearchParams(location.search).get("view")==="obs";
+let ws=null, radar={players:[],ball:null}, selected=null, addMode=false, ballMode=false, dragging=null;
+if(isObs) document.body.classList.add("obs");
+
+function connect(){
+ const scheme=location.protocol==="https:"?"wss":"ws";
+ ws=new WebSocket(scheme+"://"+location.host+"/ws");
+ ws.onopen=()=>{if($("connection"))$("connection").textContent="Conectado"};
+ ws.onclose=()=>{if($("connection"))$("connection").textContent="Reconectando…";setTimeout(connect,1600)};
+ ws.onmessage=event=>{
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(data.radar_state){radar=data.radar_state;renderRadar()}
+  if(data.type==="analysis_status")renderStatus(data);
+ };
 }
-function status(d){q('run').textContent=d.running?'Activa':'Detenida';q('frames').textContent=d.frames||0;q('decoder').textContent=d.decoder||'—';q('count').textContent=(d.detections||[]).length;q('detector').textContent=d.detector||'No configurado';q('message').textContent=d.message||d.error||'';q('overlayStatus').textContent=d.message||'Análisis activo';}
-q('start').onclick=()=>fetch('/api/start',{method:'POST'}).then(r=>r.json()).then(d=>q('message').textContent=d.message||d.error);
-q('stop').onclick=()=>fetch('/api/stop',{method:'POST'});q('overlay').onclick=()=>window.open('/overlay/?view=obs','fbr-obs');
-connect();fetch('/api/status').then(r=>r.json()).then(d=>{q('run').textContent=d.running?'Activa':'Detenida';q('detector').textContent=d.detector||'Pendiente';if(!d.hls_configured)q('message').textContent='Configura HLS_URL en .env antes de iniciar.'});
-</script></body></html>
+function sendRadar(){
+ if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"manual_radar",players:radar.players,ball:radar.ball}));
+}
+function renderMarkers(target){
+ target.replaceChildren();
+ radar.players.forEach(player=>{
+  const el=document.createElement("div");
+  el.className="marker "+player.team;
+  el.textContent=player.number||"";
+  el.style.left=(player.x*100)+"%";el.style.top=(player.y*100)+"%";
+  el.dataset.id=player.id;
+  if(selected===player.id)el.style.outline="2px solid #f7ed72";
+  el.addEventListener("pointerdown",event=>{event.stopPropagation();selected=player.id;dragging=player.id;el.setPointerCapture(event.pointerId);renderRadar()});
+  el.addEventListener("pointermove",event=>{if(dragging===player.id&&event.buttons){moveItem(event,player.id)}});
+  el.addEventListener("pointerup",()=>{if(dragging===player.id){dragging=null;sendRadar()}});
+  target.appendChild(el);
+ });
+ if(radar.ball){
+  const ball=document.createElement("div");ball.className="marker ball";ball.style.left=(radar.ball.x*100)+"%";ball.style.top=(radar.ball.y*100)+"%";
+  ball.addEventListener("pointerdown",event=>{event.stopPropagation();dragging="ball";ball.setPointerCapture(event.pointerId)});
+  ball.addEventListener("pointermove",event=>{if(dragging==="ball"&&event.buttons)moveItem(event,"ball")});
+  ball.addEventListener("pointerup",()=>{if(dragging==="ball"){dragging=null;sendRadar()}});
+  target.appendChild(ball);
+ }
+}
+function renderRadar(){
+ renderMarkers($("markers"));renderMarkers($("obsMarkers"));
+ $("playerCount").textContent=radar.players.length;
+ $("overlayMeta").textContent=radar.players.length+" jugadores · "+(radar.ball?"balón colocado":"sin balón");
+}
+function coords(event){
+ const rect=$("pitch").getBoundingClientRect();
+ return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+}
+function moveItem(event,id){
+ const pos=coords(event);
+ if(id==="ball")radar.ball=pos;
+ else{const player=radar.players.find(p=>p.id===id);if(player)Object.assign(player,pos)}
+ renderRadar();
+}
+$("pitch").addEventListener("pointerdown",event=>{
+ if(event.target.closest(".marker"))return;
+ const pos=coords(event);
+ if(ballMode){radar.ball=pos;ballMode=false;$("placeBall").classList.remove("primary")}
+ else if(addMode){
+  const team=$("team").value,number=$("number").value||"";
+  const id="p-"+Date.now()+"-"+Math.random().toString(36).slice(2,6);
+  radar.players.push({id,x:pos.x,y:pos.y,team,number:String(number)});selected=id;addMode=false;$("add").classList.remove("primary");
+ }else{return}
+ renderRadar();sendRadar();
+});
+function activateAdd(){addMode=!addMode;ballMode=false;$("add").classList.toggle("primary",addMode);$("placeBall").classList.remove("primary")}
+$("add").onclick=activateAdd;
+$("placeBall").onclick=()=>{ballMode=!ballMode;addMode=false;$("placeBall").classList.toggle("primary",ballMode);$("add").classList.remove("primary")};
+$("remove").onclick=()=>{if(!selected)return;radar.players=radar.players.filter(p=>p.id!==selected);selected=null;renderRadar();sendRadar()};
+$("clear").onclick=()=>{if(!confirm("¿Eliminar todos los jugadores y el balón del radar?"))return;radar={players:[],ball:null};selected=null;renderRadar();sendRadar()};
+$("start").onclick=()=>fetch("/api/start",{method:"POST"}).then(r=>r.json()).then(d=>$("message").textContent=d.message||d.error||"Solicitud enviada.");
+$("stop").onclick=()=>fetch("/api/stop",{method:"POST"});
+$("openObs").onclick=()=>window.open("/overlay/?view=obs","fbr-obs");
+function renderStatus(data){
+ $("run").textContent=data.running?"Activa":"Detenida";
+ $("frames").textContent=data.frames||0;
+ $("inferences").textContent=data.inference_frames||0;
+ $("decoder").textContent=data.decoder||"—";
+ $("detector").textContent=data.detector||"No configurado";
+ $("message").textContent=data.message||data.error||"";
+}
+connect();
+fetch("/api/status").then(r=>r.json()).then(data=>{
+ renderStatus(data);
+ if(data.radar_state){radar=data.radar_state;renderRadar()}
+ if(!data.hls_configured)$("message").textContent="Configura HLS_URL en .env antes de iniciar.";
+}).catch(()=>{$("message").textContent="No se pudo consultar el estado del motor."});
+</script>
+</body>
+</html>
