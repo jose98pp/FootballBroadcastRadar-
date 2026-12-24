@@ -32,7 +32,11 @@ def _public_http_url(value: str) -> str:
         raise SourceInspectionError("Solo se permiten direcciones HTTP o HTTPS.")
     if not parts.hostname or parts.username or parts.password:
         raise SourceInspectionError("La URL debe tener un host público y no incluir credenciales.")
-    if parts.port not in (None, 80, 443):
+    try:
+        port = parts.port
+    except ValueError as exc:
+        raise SourceInspectionError("La URL contiene un puerto no válido.") from exc
+    if port not in (None, 80, 443):
         raise SourceInspectionError("Por seguridad solo se permiten los puertos HTTP/HTTPS estándar.")
     host = parts.hostname.rstrip(".").lower()
     if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
@@ -41,7 +45,7 @@ def _public_http_url(value: str) -> str:
         addresses = {ipaddress.ip_address(host)}
     except ValueError:
         try:
-            addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+            addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, port or (443 if parts.scheme == "https" else 80), type=socket.SOCK_STREAM)}
         except OSError as exc:
             raise SourceInspectionError("No se pudo resolver el dominio.") from exc
     if not addresses or any(not address.is_global for address in addresses):
