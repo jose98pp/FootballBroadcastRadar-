@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FootballBroadcastRadar</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif}*{box-sizing:border-box}
+body{margin:0;background:#07131f;color:#edf5f7}.wrap{max-width:1200px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:18px;margin:0;letter-spacing:.06em}small,.muted{color:#9bb0bf}.pill{border:1px solid #466276;border-radius:30px;padding:5px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}.card{background:#102232;border:1px solid #2b4559;border-radius:12px;padding:14px}
+.pitch{position:relative;aspect-ratio:1.6;background:repeating-linear-gradient(90deg,#176b45 0,#176b45 12.5%,#125f3d 12.5%,#125f3d 25%);border:2px solid #c5e2cf;border-radius:8px;overflow:hidden}
+.pitch svg{position:absolute;inset:0;width:100%;height:100%}.dot{position:absolute;width:13px;height:13px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);background:#f4f7fa;box-shadow:0 1px 5px #0008}.dot.away{background:#ee5266}.dot.ball{width:9px;height:9px;background:#fff;border-color:#111}
+button{border:1px solid #456176;background:#1a3549;color:white;border-radius:7px;padding:9px 12px;cursor:pointer}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stat{margin:10px 0}.stat b{display:block;font-size:20px}.good{color:#b7ef55}.bad{color:#ff8792}
+body.obs{background:transparent;overflow:hidden}.obs .wrap{display:none}.obs .radar{display:block;position:fixed;left:3%;bottom:3%;width:min(28vw,360px);padding:9px;background:#071521ef;border:1px solid #a5c9c2;border-radius:10px}
+.radar{display:none}.radar h2{font-size:11px;margin:0 0 7px;letter-spacing:.1em}.radar .pitch{aspect-ratio:1.6}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+</style></head><body>
+<main class="wrap"><header><h1>FOOTBALL <span style="color:#b7ef55">BROADCAST</span> RADAR</h1><span id="connection" class="pill">Conectando…</span></header>
+<div class="grid"><section class="card"><h2>Radar táctico · operador</h2><p class="muted">Las detecciones iniciales son coordenadas de imagen. No representan todavía posiciones reales sobre el campo; requieren calibración de cancha.</p>
+<div id="pitch" class="pitch"><svg viewBox="0 0 100 62" preserveAspectRatio="none"><g fill="none" stroke="#d7eee0" stroke-width=".6"><rect x=".5" y=".5" width="99" height="61"/><path d="M50 0V62M50 20a11 11 0 1 0 0 22a11 11 0 1 0 0-22M0 13h16v36H0M100 13H84v36h16"/></g></svg><div id="dots"></div></div>
+<div class="actions"><button id="start">Iniciar captura</button><button id="stop">Detener</button><button id="overlay">Abrir overlay OBS</button></div></section>
+<aside class="card"><h2>Estado del motor</h2><div class="stat">Captura <b id="run">Detenida</b></div><div class="stat">Fotogramas <b id="frames">0</b></div><div class="stat">Decodificador <b id="decoder">—</b></div><div class="stat">Objetos detectados <b id="count">0</b></div><div class="stat">Detector IA <b id="detector">Pendiente</b></div><p id="message" class="muted">Configura HLS_URL en .env.</p></aside></div></main>
+<section class="radar"><h2>FBR · ESTADO DE ANÁLISIS</h2><p id="overlayStatus" style="font-size:12px;color:#dbe9ed">Esperando señal…</p></section>
+<script>
+const q=id=>document.getElementById(id),obs=new URLSearchParams(location.search).get('view')==='obs';
+if(obs)document.body.classList.add('obs');let ws;
+function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host+'/ws');
+ws.onopen=()=>q('connection').textContent='Conectado';ws.onclose=()=>{q('connection').textContent='Desconectado';setTimeout(connect,1800)};
+ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.type==='analysis_status')status(d)};
+}
+function status(d){q('run').textContent=d.running?'Activa':'Detenida';q('frames').textContent=d.frames||0;q('decoder').textContent=d.decoder||'—';q('count').textContent=(d.detections||[]).length;q('detector').textContent=d.detector||'No configurado';q('message').textContent=d.message||d.error||'';q('overlayStatus').textContent=d.message||'Análisis activo';}
+q('start').onclick=()=>fetch('/api/start',{method:'POST'}).then(r=>r.json()).then(d=>q('message').textContent=d.message||d.error);
+q('stop').onclick=()=>fetch('/api/stop',{method:'POST'});q('overlay').onclick=()=>window.open('/overlay/?view=obs','fbr-obs');
+connect();fetch('/api/status').then(r=>r.json()).then(d=>{q('run').textContent=d.running?'Activa':'Detenida';q('detector').textContent=d.detector||'Pendiente';if(!d.hls_configured)q('message').textContent='Configura HLS_URL en .env antes de iniciar.'});
+</script></body></html>
