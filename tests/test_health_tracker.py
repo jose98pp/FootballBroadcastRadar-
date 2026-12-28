@@ -1,11 +1,12 @@
 import unittest
+import time
 from engine.capture.health import CaptureHealth
 from engine.tracking.iou_tracker import IoUTracker
 
 class CaptureHealthTests(unittest.TestCase):
     def test_frames_report_healthy_and_count(self):
         h = CaptureHealth()
-        h.frame(100.0); h.frame(100.5); h.frame(101.0)
+        base = time.monotonic(); h.frame(base); h.frame(base + 0.5); h.frame(base + 1.0)
         s = h.snapshot()
         self.assertEqual(s["total_frames"], 3)
         self.assertEqual(s["state"], "healthy")
