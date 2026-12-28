@@ -30,7 +30,16 @@ Desde la carpeta del repositorio:
 
 La inspección básica no requiere Playwright. Para habilitar la Etapa 4 (detección de fuentes cargadas dinámicamente), instala el complemento opcional:
 
-## Activar inspector Chromium (Etapa 4, opcional)\n\n    pip install -r requirements-browser.txt\n    playwright install chromium\n\nReinicia el servidor después de instalar Chromium. En el panel aparecerá «Detección avanzada · Chromium». Cada análisis abre un contexto temporal aislado, sin perfil personal ni almacenamiento de sesión. El inspector observa recursos multimedia públicos solicitados durante la carga normal de la página y cierra el navegador al terminar. No recopila cookies ni cabeceras de autorización, no automatiza inicios de sesión y no intenta evitar DRM, CAPTCHA o paywalls.\n\nSi no instalas este complemento, el botón de análisis básico sigue disponible. Chromium puede ser bloqueado por algunos sitios; la ausencia de resultados no demuestra que no exista vídeo.\n\n## PyTorch con CUDA
+## Activar inspector Chromium (Etapa 4, opcional)
+
+    pip install -r requirements-browser.txt
+    playwright install chromium
+
+Reinicia el servidor después de instalar Chromium. En el panel aparecerá «Detección avanzada · Chromium». Cada análisis abre un contexto temporal aislado, sin perfil personal ni almacenamiento de sesión. El inspector observa recursos multimedia públicos solicitados durante la carga normal de la página y cierra el navegador al terminar. No recopila cookies ni cabeceras de autorización, no automatiza inicios de sesión y no intenta evitar DRM, CAPTCHA o paywalls.
+
+Si no instalas este complemento, el botón de análisis básico sigue disponible. Chromium puede ser bloqueado por algunos sitios; la ausencia de resultados no demuestra que no exista vídeo.
+
+## PyTorch con CUDA
 
 Instala PyTorch con el comando vigente para tu versión de CUDA desde:
 https://pytorch.org/get-started/locally/
