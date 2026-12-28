@@ -4,7 +4,7 @@
 - Windows 10/11 de 64 bits.
 - Driver NVIDIA actualizado.
 - Python 3.11.
-- FFmpeg reciente compilado con soporte CUDA/NVDEC para la GPU instalada.
+- FFmpeg reciente compilado con soporte CUDA/NVDEC cuando esté disponible.
 - OBS Studio 28 o superior.
 
 Comprueba la GPU en PowerShell:
@@ -28,7 +28,7 @@ Desde la carpeta del repositorio:
     pip install -r requirements.txt
     Copy-Item .env.example .env
 
-Edita .env y coloca la URL HLS en HLS_URL. No compartas el archivo ni subas tokens al repositorio.
+La etapa 3 no requiere Playwright ni descargar Chromium. La inspección básica se realiza con la biblioteca estándar de Python. El navegador avanzado será una opción separada en una etapa futura.
 
 ## PyTorch con CUDA
 
@@ -45,8 +45,21 @@ Verifica:
 
 Abre http://127.0.0.1:8765/overlay/ y consulta http://127.0.0.1:8765/api/status.
 
-Por defecto el servidor escucha sólo en localhost. No lo expongas a Internet sin autenticación, TLS y protección de credenciales. Mantén las URL HLS privadas en .env.
+## Usar detección de página web
 
+1. Abre el panel /overlay/.
+2. Pega la URL HTTP/HTTPS de una página pública con el partido.
+3. Pulsa «Analizar página».
+4. Selecciona una fuente HLS o vídeo compatible que aparezca en la lista.
+5. Comprueba la vista previa y pulsa «Iniciar análisis».
+6. Si no se detecta una fuente, puedes usar una URL multimedia directa autorizada o configurar HLS_URL en .env.
+7. Para detener el motor, pulsa «Detener análisis».
+
+El detector de esta etapa inspecciona HTML recibido directamente y referencias visibles a video/source/iframe. No ejecuta JavaScript ni inspecciona el interior de iframes de terceros. Por tanto, algunas páginas con reproductores dinámicos no se detectarán. Si la página solo muestra un iframe, se informa como reproductor externo, no como fuente extraíble.
+
+La vista previa HLS usa hls.js desde CDN y puede estar bloqueada por CORS o por las reglas del proveedor. FFmpeg puede tener un resultado diferente. La señal seleccionada puede contener una URL firmada temporal; no la compartas en capturas ni logs. La selección se mantiene en memoria y se pierde al reiniciar el servidor.
+
+El detector rechaza destinos locales/privados, URLs con credenciales y puertos no estándar. Utiliza únicamente páginas y señales a las que tengas derecho de acceso. No se elude DRM, autenticación, paywalls ni controles del proveedor.
 
 ## Perfil recomendado para GTX 1050
 
@@ -61,20 +74,23 @@ La GTX 1050 pertenece a la arquitectura Pascal (compute capability 6.1) y no tie
 
 El motor captura a su ritmo configurado, pero limita las inferencias YOLO a 3 por segundo para no saturar la GPU. No actives FP16 por defecto en esta tarjeta; primero valida estabilidad y memoria. La decodificación NVDEC depende del códec/perfil de la señal y de la compilación de FFmpeg; si falla, desactiva USE_NVDEC y usa decodificación por software.
 
-Comprueba la GPU y CUDA:
-
-    nvidia-smi
-    python -c "import torch; print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
-
 Si PyTorch indica que CUDA no está disponible o que la arquitectura sm_61 no está incluida en el paquete, instala una versión de PyTorch/CUDA compatible con Pascal. No asumas que cualquier rueda CUDA reciente admite GTX 1050.
 
 ## Operador y overlay
 
-- Abre /overlay/ para el panel de operador.
+- Abre /overlay/ para el panel de operador y la selección de fuente.
 - Selecciona Local o Visitante y un dorsal; pulsa Añadir jugador y toca el campo.
 - Arrastra los marcadores para corregir posiciones.
 - Pulsa Colocar balón y toca el campo para ubicarlo.
 - Añade la URL /overlay/?view=obs como Browser Source en OBS.
 - El estado manual se comparte por WebSocket mientras el servidor está ejecutándose; no es todavía persistencia en disco.
 
-El radar manual usa coordenadas normalizadas de cancha. No se deben mezclar con los centros YOLO, que son coordenadas normalizadas de imagen. La transformación automática imagen-a-cancha requiere una etapa posterior de detección de líneas/puntos y homografía.
+El radar manual usa coordenadas normalizadas de cancha. No se deben mezclar con los centros YOLO, que son coordenadas normalizadas de imagen. La transformación automática imagen-a-cancha requiere detección de líneas/puntos y homografía en etapas posteriores.
+
+## Pruebas
+
+    python -m unittest discover -s tests -v
+
+## Seguridad del servidor
+
+Por defecto el servidor escucha solo en localhost. No lo expongas a Internet sin autenticación, TLS, CORS restringido, protección de endpoints y validación del origen WebSocket. No compartas el archivo .env ni publiques tokens, cookies o URLs firmadas.
