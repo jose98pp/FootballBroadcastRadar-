@@ -32,7 +32,7 @@ El motor se conecta a la fuente multimedia original, no captura la salida compue
 - Coordenadas de radar validadas y limitadas en el servidor.
 - Perfil conservador de inferencia YOLO: 512 px y 3 inferencias por segundo por defecto.
 
-### Etapa 3 — Detección web básica (en rama feature/web-source-detection)
+### Etapa 3 — Detección web básica (fusionada en main)
 - Campo para pegar la URL de una página pública.
 - Inspección limitada de HTML estático para detectar fuentes HLS y MP4/WebM.
 - Identificación de iframes como reproductores externos, sin inspeccionar su interior.
@@ -47,7 +47,7 @@ El motor se conecta a la fuente multimedia original, no captura la salida compue
 
 ## Ejecución
 
-Consulta docs/SETUP_WINDOWS.md para instalar, configurar la GTX 1050 y ejecutar el motor. Para OBS consulta docs/OBS.md.
+Consulta docs/SETUP_WINDOWS.md para instalar, configurar la GTX 1050, habilitar opcionalmente Chromium y ejecutar el motor. Para OBS consulta docs/OBS.md.
 
 1. Ejecuta el servidor local.
 2. Abre http://127.0.0.1:8765/overlay/.
