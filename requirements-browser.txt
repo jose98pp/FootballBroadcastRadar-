@@ -1,0 +1,3 @@
+# Optional dependencies for Stage 4 dynamic browser inspection.
+# Install the core requirements first, then this file:
+playwright>=1.48,<2
