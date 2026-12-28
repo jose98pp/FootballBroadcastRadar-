@@ -20,6 +20,8 @@ class HLSCapture:
         self.process: subprocess.Popen | None = None
         self.backend = "stopped"
         self.last_frame_at: float | None = None
+        self.reconnects = 0
+        self.last_error: str | None = None
         self._stop = threading.Event()
 
     def _command(self, nvdec: bool) -> list[str]:
@@ -49,6 +51,7 @@ class HLSCapture:
         if not self.url.strip():
             raise RuntimeError("Configura HLS_URL en el archivo .env.")
         frame_bytes = self.width * self.height * 3
+        retry_delay = 1.0
         while not self._stop.is_set():
             use_gpu = self.use_nvdec
             try:
@@ -59,14 +62,18 @@ class HLSCapture:
                     if len(raw) != frame_bytes:
                         raise RuntimeError("La señal HLS se interrumpió o FFmpeg no pudo decodificar un fotograma.")
                     self.last_frame_at = time.time()
+                    retry_delay = 1.0
                     yield np.frombuffer(raw, dtype=np.uint8).reshape((self.height, self.width, 3)).copy()
             except (OSError, RuntimeError) as exc:
+                self.last_error = str(exc)[:300]
+                self.reconnects += 1
                 log.warning("Captura %s falló: %s", self.backend, exc)
                 if use_gpu and not self._stop.is_set():
                     log.info("Reintentando HLS con decodificación por CPU.")
                     self.use_nvdec = False
                 else:
-                    time.sleep(2)
+                    self._stop.wait(retry_delay)
+                    retry_delay = min(30.0, retry_delay * 2.0)
             finally:
                 self._terminate()
             if self._stop.is_set():

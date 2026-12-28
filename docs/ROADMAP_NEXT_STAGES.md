@@ -5,7 +5,8 @@ Este documento define las siguientes etapas después de la Etapa 3. Cada etapa i
 ## Estado de referencia
 
 - **Etapas 1 y 2:** integradas en main: captura HLS/FFmpeg, perfil inicial GTX 1050, API/WebSocket, radar manual y overlay OBS.
-- **Etapa 3:** rama feature/web-source-detection: inspección básica de páginas públicas, detección de referencias HLS/MP4 en HTML, selector de fuente, vista previa y conexión de la fuente seleccionada al pipeline.
+- **Etapa 3:** fusionada en main: inspección básica de páginas públicas, detección de referencias HLS/MP4 en HTML, selector de fuente, vista previa y conexión de la fuente seleccionada al pipeline.
+- **Etapas 4, 5 y 6:** implementación inicial en feature/browser-source-inspector: inspector Chromium opcional, métricas de salud de captura y tracking IoU con IDs temporales. Validación integral y pruebas Windows pendientes.
 - La detección de la Etapa 3 es deliberadamente best-effort. No ejecuta JavaScript de páginas externas, no inspecciona el interior de iframes de terceros, no inicia sesión por el usuario y no evita DRM, CORS ni controles de acceso.
 - La vista previa del navegador y la lectura FFmpeg son rutas separadas. Que el navegador reproduzca una fuente no garantiza que FFmpeg pueda leerla, y viceversa.
 - La GTX 1050 (Pascal, sm_61) requiere un perfil conservador; no se debe activar FP16 por defecto.
@@ -256,7 +257,7 @@ Preparar una versión instalable y segura para uso habitual.
 
 ## Orden recomendado de implementación
 
-1. **Etapa 4:** navegador opcional para páginas con reproductores dinámicos.
+1. **Etapas 4–6:** inspector Chromium, salud de captura y tracking IoU (implementación inicial en feature/browser-source-inspector).
 2. **Etapa 5:** estabilidad de captura y métricas de señal.
 3. **Etapa 6:** tracking persistente.
 4. **Etapa 7:** equipos y clasificación de planos.

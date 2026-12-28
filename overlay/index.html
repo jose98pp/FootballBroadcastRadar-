@@ -34,8 +34,8 @@ body.obs .obs .obs-meta{font-size:10px;color:#dbe9ed;margin-top:5px}
 <header><h1>FOOTBALL <span style="color:#b7ef55">BROADCAST</span> RADAR</h1><span id="connection" class="pill">Conectando…</span></header>
 <section class="card">
 <h2>1 · Fuente del partido</h2>
-<p class="muted">Pega la dirección de la página pública donde se transmite el partido. El detector buscará referencias HLS (.m3u8) y vídeo HTML5 visibles en el HTML; no ejecuta scripts ni accede al contenido interno de reproductores de terceros.</p>
-<div class="source-form"><input id="pageUrl" type="url" placeholder="https://sitio-ejemplo.com/partido" autocomplete="url"><button id="inspect" class="primary">Analizar página</button></div>
+<p class="muted">Pega la dirección de la página pública donde se transmite el partido. Puedes comenzar con inspección HTML o abrir el inspector Chromium opcional para observar recursos públicos cargados dinámicamente. No accede a contenido protegido ni recopila credenciales.</p>
+<div class="source-form"><input id="pageUrl" type="url" placeholder="https://sitio-ejemplo.com/partido" autocomplete="url"><button id="inspect" class="primary">Análisis básico</button><button id="inspectBrowser">Detección avanzada · Chromium</button></div>
 <p id="sourceMessage" class="muted">Todavía no se ha analizado ninguna página.</p><div id="sourceList" class="source-list"></div>
 <div class="player-wrap"><video id="preview" controls playsinline></video></div>
 <p class="notice">La vista previa depende de CORS, códecs y reglas del proveedor. Un iframe detectado no significa que su señal pueda analizarse. Si el sitio requiere autenticación, usa DRM o no expone una fuente pública compatible, el sistema lo indicará y no intentará saltarse esas restricciones.</p>
@@ -69,7 +69,27 @@ $("placeBall").onclick=()=>{ballMode=!ballMode;addMode=false;$("placeBall").clas
 $("remove").onclick=()=>{if(!selected)return;radar.players=radar.players.filter(p=>p.id!==selected);selected=null;renderRadar();sendRadar()};
 $("clear").onclick=()=>{if(!confirm("¿Eliminar todos los jugadores y el balón del radar?"))return;radar={players:[],ball:null};selected=null;renderRadar();sendRadar()};
 function setPreview(url,kind){const video=$("preview");if(hlsPlayer){hlsPlayer.destroy();hlsPlayer=null}video.pause();video.removeAttribute("src");video.load();if(kind==="hls"&&window.Hls&&Hls.isSupported()){hlsPlayer=new Hls({enableWorker:true,lowLatencyMode:false});hlsPlayer.loadSource(url);hlsPlayer.attachMedia(video);hlsPlayer.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)$("sourceMessage").textContent="No se pudo reproducir la señal (posible CORS, autorización o formato incompatible). El análisis directo puede tener un resultado distinto."})}else if(video.canPlayType("application/vnd.apple.mpegurl")&&kind==="hls"){video.src=url}else{video.src=url}video.load()}
-$("inspect").onclick=async()=>{const url=$("pageUrl").value.trim();if(!url)return $("sourceMessage").textContent="Pega primero la URL de la página.";const button=$("inspect");button.disabled=true;button.textContent="Analizando…";$("sourceList").replaceChildren();selectedSourceId=null;try{const response=await fetch("/api/sources/inspect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});const data=await response.json();if(!data.ok)throw new Error(data.error||"No se pudo analizar la página.");$("sourceMessage").textContent=(data.notes||[]).join(" ");data.candidates.forEach(candidate=>{const row=document.createElement("div");row.className="source-item";const info=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("small"),choose=document.createElement("button");title.textContent=candidate.label;desc.textContent=candidate.kind.toUpperCase()+" · fuente compatible detectada";info.append(title,desc);choose.textContent="Usar esta señal";choose.onclick=()=>chooseSource(candidate,row);row.append(info,choose);$("sourceList").append(row)});(data.iframes||[]).forEach(frame=>{const row=document.createElement("div");row.className="source-item";const note=document.createElement("span");note.textContent=frame.label+" · "+frame.host;row.append(note);$("sourceList").append(row)});if(!data.candidates.length&&!(data.iframes||[]).length)$("sourceMessage").textContent+=" No se detectaron señales compatibles."}catch(error){$("sourceMessage").textContent=error.message}finally{button.disabled=false;button.textContent="Analizar página"}};
+async function inspectPage(endpoint,button,label){
+ const url=$("pageUrl").value.trim();
+ if(!url)return $("sourceMessage").textContent="Pega primero la URL de la página.";
+ button.disabled=true;button.textContent="Analizando…";$("sourceList").replaceChildren();selectedSourceId=null;
+ try{
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  const data=await response.json();if(!data.ok)throw new Error(data.error||"No se pudo analizar la página.");
+  $("sourceMessage").textContent=(data.notes||[]).join(" ");
+  data.candidates.forEach(candidate=>{
+   const row=document.createElement("div");row.className="source-item";
+   const info=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("small"),choose=document.createElement("button");
+   title.textContent=candidate.label;desc.textContent=candidate.kind.toUpperCase()+" · fuente compatible detectada";info.append(title,desc);
+   choose.textContent="Usar esta señal";choose.onclick=()=>chooseSource(candidate,row);row.append(info,choose);$("sourceList").append(row);
+  });
+  (data.iframes||[]).forEach(frame=>{const row=document.createElement("div");row.className="source-item";const note=document.createElement("span");note.textContent=frame.label+" · "+frame.host;row.append(note);$("sourceList").append(row)});
+  if(!data.candidates.length&&!(data.iframes||[]).length)$("sourceMessage").textContent+=" No se detectaron señales compatibles.";
+ }catch(error){$("sourceMessage").textContent=error.message}
+ finally{button.disabled=false;button.textContent=label}
+}
+$("inspect").onclick=()=>inspectPage("/api/sources/inspect",$("inspect"),"Análisis básico");
+$("inspectBrowser").onclick=()=>inspectPage("/api/sources/inspect-browser",$("inspectBrowser"),"Detección avanzada · Chromium");
 async function chooseSource(candidate,row){try{const response=await fetch("/api/sources/select",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidate_id:candidate.id})});const data=await response.json();if(!data.ok)throw new Error(data.error);selectedSourceId=candidate.id;document.querySelectorAll(".source-item").forEach(el=>el.style.borderColor="#365267");row.style.borderColor="#75c99a";setPreview(data.url,data.kind);$("sourceMessage").textContent=data.message+" La URL puede contener una firma temporal; no la compartas ni la publiques."}catch(error){$("sourceMessage").textContent=error.message}}
 $("start").onclick=async()=>{try{const r=await fetch("/api/start",{method:"POST"}),d=await r.json();$("message").textContent=d.message||d.error||"Solicitud enviada."}catch(e){$("message").textContent=e.message}};
 $("stop").onclick=()=>fetch("/api/stop",{method:"POST"});$("openObs").onclick=()=>window.open("/overlay/?view=obs","fbr-obs");

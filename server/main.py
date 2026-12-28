@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from config.settings import get_settings
 from engine.capture.web_source import SourceInspectionError, inspect_page
+from engine.capture.browser_source import inspect_page_dynamic
 from engine.pipeline import AnalysisPipeline
 
 logging.basicConfig(level=logging.INFO)
@@ -128,6 +129,29 @@ async def inspect_source(payload: dict):
         result = await asyncio.to_thread(inspect_page, page_url)
     except SourceInspectionError as exc:
         return {"ok": False, "error": str(exc)}
+    source_candidates = {}
+    selected_source = None
+    public_candidates = []
+    for item in result["candidates"]:
+        candidate_id = secrets.token_urlsafe(9)
+        source_candidates[candidate_id] = item
+        public_candidates.append({**item, "id": candidate_id})
+    return {"ok": True, "page_url": result["page_url"], "candidates": public_candidates,
+            "iframes": result["iframes"], "notes": result["notes"]}
+
+
+@app.post("/api/sources/inspect-browser")
+async def inspect_source_browser(payload: dict):
+    """Inspect a public page in a temporary, isolated Chromium context."""
+    global source_candidates, selected_source
+    page_url = str(payload.get("url", "")).strip()
+    try:
+        result = await inspect_page_dynamic(page_url)
+    except SourceInspectionError as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception:
+        log.exception("Dynamic source inspection failed")
+        return {"ok": False, "error": "No se pudo completar la inspección dinámica. Revisa la instalación de Chromium y los registros locales."}
     source_candidates = {}
     selected_source = None
     public_candidates = []

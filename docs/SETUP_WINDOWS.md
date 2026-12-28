@@ -28,7 +28,16 @@ Desde la carpeta del repositorio:
     pip install -r requirements.txt
     Copy-Item .env.example .env
 
-La etapa 3 no requiere Playwright ni descargar Chromium. La inspección básica se realiza con la biblioteca estándar de Python. El navegador avanzado será una opción separada en una etapa futura.
+La inspección básica no requiere Playwright. Para habilitar la Etapa 4 (detección de fuentes cargadas dinámicamente), instala el complemento opcional:
+
+## Activar inspector Chromium (Etapa 4, opcional)
+
+    pip install -r requirements-browser.txt
+    playwright install chromium
+
+Reinicia el servidor después de instalar Chromium. En el panel aparecerá «Detección avanzada · Chromium». Cada análisis abre un contexto temporal aislado, sin perfil personal ni almacenamiento de sesión. El inspector observa recursos multimedia públicos solicitados durante la carga normal de la página y cierra el navegador al terminar. No recopila cookies ni cabeceras de autorización, no automatiza inicios de sesión y no intenta evitar DRM, CAPTCHA o paywalls.
+
+Si no instalas este complemento, el botón de análisis básico sigue disponible. Chromium puede ser bloqueado por algunos sitios; la ausencia de resultados no demuestra que no exista vídeo.
 
 ## PyTorch con CUDA
 
@@ -55,7 +64,7 @@ Abre http://127.0.0.1:8765/overlay/ y consulta http://127.0.0.1:8765/api/status.
 6. Si no se detecta una fuente, puedes usar una URL multimedia directa autorizada o configurar HLS_URL en .env.
 7. Para detener el motor, pulsa «Detener análisis».
 
-El detector de esta etapa inspecciona HTML recibido directamente y referencias visibles a video/source/iframe. No ejecuta JavaScript ni inspecciona el interior de iframes de terceros. Por tanto, algunas páginas con reproductores dinámicos no se detectarán. Si la página solo muestra un iframe, se informa como reproductor externo, no como fuente extraíble.
+El análisis básico inspecciona HTML recibido directamente y referencias visibles a video/source/iframe. El inspector Chromium opcional observa solicitudes públicas que se producen al cargar páginas con JavaScript, pero no inspecciona el contenido protegido de iframes. Si la página solo muestra un iframe, se informa como reproductor externo, no como fuente extraíble.
 
 La vista previa HLS usa hls.js desde CDN y puede estar bloqueada por CORS o por las reglas del proveedor. FFmpeg puede tener un resultado diferente. La señal seleccionada puede contener una URL firmada temporal; no la compartas en capturas ni logs. La selección se mantiene en memoria y se pierde al reiniciar el servidor.
 
