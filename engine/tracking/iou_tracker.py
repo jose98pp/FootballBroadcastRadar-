@@ -54,6 +54,7 @@ class IoUTracker:
                 "first_seen": now, "last_seen": now, "missed": 0,
                 "state": "visible", "source": "ai",
             }
+            used_tracks.add(tid)
         for tid, track in list(self.tracks.items()):
             if tid not in used_tracks and track["last_seen"] != now:
                 track["missed"] += 1
